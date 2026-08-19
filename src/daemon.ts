@@ -348,6 +348,7 @@ import {
 } from './workflows/v3/session-relay.js';
 import { defaultBaseDir as v3DefaultBaseDir } from './workflows/v3/grill-state.js';
 import { persistV3StartIntent } from './workflows/v3/start-intent.js';
+import { buildBmChatOrchestrationTriggerRequest } from './workflows/v3/bm-chat-orchestration.js';
 import {
   createWorkflowDaemonIpcNonceStore,
   generateWorkflowDaemonBootInstanceId,
@@ -360,7 +361,10 @@ import {
   parseWorkflowDaemonMutationBody,
 } from './workflows/v3/daemon-ipc-body.js';
 import type { WorkflowDaemonMutation } from './workflows/v3/daemon-ipc-client.js';
-import type { SavedWorkflowActorContext } from './workflows/v3/library-service.js';
+import {
+  loadVisibleSavedWorkflow,
+  type SavedWorkflowActorContext,
+} from './workflows/v3/library-service.js';
 import { resolveEffectivePluginIds } from './core/plugins/effective.js';
 import {
   buildCodexCompletionCard,
@@ -4425,6 +4429,49 @@ async function handleV3SavedWorkflowCommandIfAny(
       onFailure: (error) => notify(`❌ ${v3DistillationUserErrorMessage(error, 'generate')}`, 'failed'),
     });
     return true;
+  }
+  if (command.kind === 'run') {
+    try {
+      const loaded = await loadVisibleSavedWorkflow({
+        dataDir,
+        ref: command.ref,
+        context,
+        includeDrafts: true,
+      });
+      const triggerRequest = buildBmChatOrchestrationTriggerRequest({
+        workflow: loaded,
+        rawParams: command.rawParams,
+        larkAppId,
+        chatId,
+        rootMessageId: targets.runRootMessageId,
+        messageId,
+      });
+      if (triggerRequest) {
+        const trigger = await triggerSessionTurn(triggerRequest, { larkAppId, activeSessions });
+        if (!trigger.ok) {
+          await notify(
+            `❌ BM 显式编排启动失败：${trigger.error ?? trigger.errorCode ?? 'unknown error'}`,
+            'failed',
+          );
+          return true;
+        }
+        const sessionId = trigger.target?.sessionId;
+        const action = trigger.action === 'queued' ? '已排队' : '已投递';
+        await notify(
+          `✅ 已切换到群内显式编排模式：${action}`
+          + `${sessionId ? `（session: ${sessionId}）` : ''}\n`
+          + '接下来会由 BM调度者 在当前主话题显式发任务板，并通过 botmux dispatch/report 串行接力。',
+          'run_started',
+        );
+        return true;
+      }
+    } catch (err) {
+      await notify(
+        `❌ Saved Workflow 命令失败：${err instanceof Error ? err.message : String(err)}`,
+        'failed',
+      );
+      return true;
+    }
   }
   const result = await executeV3SavedWorkflowCommand(
     { command, dataDir, baseDir, context, operatorCanOperate },

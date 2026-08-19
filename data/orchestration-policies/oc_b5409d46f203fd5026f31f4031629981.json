@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "mode": "bm_strict",
+  "enabled": true,
+  "description": "Strict BM orchestration policy for current chat.",
+  "orchestrator": {
+    "appId": "cli_aa08731619789d23",
+    "name": "BM调度者"
+  },
+  "experts": [
+    {
+      "appId": "cli_aa08737840381cb3",
+      "name": "BM产品专家",
+      "role": "product"
+    },
+    {
+      "appId": "cli_aa0873a431b85bfb",
+      "name": "BM研发专家",
+      "role": "dev"
+    },
+    {
+      "appId": "cli_aa086c763f799be4",
+      "name": "BM代码审核",
+      "role": "code_review"
+    },
+    {
+      "appId": "cli_aa086da026281be5",
+      "name": "BM部署专家",
+      "role": "deploy"
+    },
+    {
+      "appId": "cli_aa086939c6785cb1",
+      "name": "BM测试专家",
+      "role": "test"
+    },
+    {
+      "appId": "cli_aa08697a93a21bdd",
+      "name": "BM文档大师",
+      "role": "doc"
+    }
+  ],
+  "rules": {
+    "singleBotDispatchOnly": true,
+    "forbidExpertDispatch": true,
+    "forbidExpertToExpertMention": true,
+    "requireReportBackToOrchestrator": true,
+    "requireSingleExpertPerSubtopic": true,
+    "rejectDirectExpertCollaboration": true
+  },
+  "allowedActions": {
+    "orchestrator": [
+      "dispatch",
+      "dispatch_into",
+      "track_progress",
+      "summarize",
+      "reply_user",
+      "reassign",
+      "close_stage"
+    ],
+    "expert": [
+      "reply_user_in_scope",
+      "report_back",
+      "request_more_info_from_orchestrator"
+    ]
+  },
+  "reporting": {
+    "defaultStatusValues": [
+      "done",
+      "blocked",
+      "need_info"
+    ],
+    "requiredFields": [
+      "status",
+      "summary",
+      "deliverable",
+      "risk",
+      "next_step"
+    ]
+  },
+  "dispatch": {
+    "requireBriefSections": [
+      "task_goal",
+      "input_context",
+      "scope_boundary",
+      "forbidden_actions",
+      "expected_output",
+      "acceptance_criteria"
+    ],
+    "requireExplicitOwner": true,
+    "requireExplicitStageName": true
+  },
+  "enforcement": {
+    "onViolation": "reject",
+    "replyMessage": "当前群处于 BM 严格编排模式：只有 BM调度者 可以跨角色派单；专家之间不得直接通讯，请先回报 BM调度者。",
+    "logViolations": true
+  }
+}

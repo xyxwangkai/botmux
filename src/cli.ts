@@ -7000,6 +7000,8 @@ botmux v${getVersion()} — IM ↔ AI 编程 CLI 桥接
   workflow run <名称|workflowId> [--param key=value ...]
   workflow list [--json] | show <名称|workflowId>
                                        运行 / 查看 Saved Workflow
+  workflow install-bm-full [--name <显示名>] [--workflow-id <wf_xxx>]
+                                       基于当前 chat 的 BM 严格编排策略安装 BM 完整流程模板
   workflow new|spec-finalize|approve-spec|revise-spec|architect|revise-dag [...]
   workflow approve-dag|start [...]     创建、修订并运行一次性即兴 Workflow
   workflow cancel <runId> [--reason <text>] [--bot <larkAppId>]

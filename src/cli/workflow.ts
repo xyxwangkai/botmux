@@ -15,6 +15,7 @@ const V3_HOST_SUBCOMMANDS = new Set([
 ]);
 
 const V3_SAVED_SUBCOMMANDS = new Set(['save', 'run', 'list', 'show']);
+const V3_PRESET_SUBCOMMANDS = new Set(['install-bm-full']);
 const RETIRED_TEMPLATE_SUBCOMMANDS = new Set([
   'run',
   'resume',
@@ -35,6 +36,11 @@ export async function cmdWorkflow(sub: string, rest: string[]): Promise<void> {
   if (V3_SAVED_SUBCOMMANDS.has(sub)) {
     const { cmdSavedWorkflow } = await import('./saved-workflow.js');
     await cmdSavedWorkflow(sub, rest);
+    return;
+  }
+  if (V3_PRESET_SUBCOMMANDS.has(sub)) {
+    const { cmdInstallBmFullWorkflow } = await import('./bm-workflow.js');
+    await cmdInstallBmFullWorkflow(rest);
     return;
   }
   if (sub === 'help' || !sub) {
@@ -83,13 +89,15 @@ function failRetired(command: string): never {
 }
 
 function printWorkflowHelp(): void {
-  console.log(`用法: botmux workflow <目标控制|save|run|list|show|start|cancel|retry|grant> [...]
+  console.log(`用法: botmux workflow <目标控制|save|run|list|show|install-bm-full|start|cancel|retry|grant> [...]
 
 Saved Workflow:
   save [last|runId] [名称] [--workflow-id <chat-scope-id>]
   run <名称|workflowId> [--param key=value ...] [--param-json key=<json> ...]
   list [--json]
   show <名称|workflowId>
+  install-bm-full [--name <显示名>] [--workflow-id <wf_xxx>]
+      基于当前 chat 的 BM 严格编排策略，安装「产品→研发→代码审核(人审)→测试→部署/文档」模板
 
 即兴 Workflow:
   new / spec-finalize / approve-spec / architect / approve-dag / start
